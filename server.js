@@ -1017,6 +1017,14 @@ app.post("/skip/:jobId", apiAuth, (req, res) => {
   res.json({ success: true, skipped: req.params.jobId, skipCount: skippedSet.size, total: serverList.length });
 });
 
+// Client báo JobID đã đóng -> xóa khỏi danh sách
+app.post("/dead/:jobId", apiAuth, (req, res) => {
+  serverList = serverList.filter((id) => id !== req.params.jobId);
+  skippedSet.delete(req.params.jobId);
+  saveData(serverList, targetItems);
+  res.json({ success: true, total: serverList.length });
+});
+
 app.get("/status", apiAuth, (req, res) => {
   res.json({
     total:       serverList.length,
