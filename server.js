@@ -897,6 +897,12 @@ app.get("/dashboard", (req, res) => {
 // ─── API cho Lua client ───────────────────────────────────────────────────────
 
 app.get("/claim", apiAuth, (req, res) => {
+  // Lệnh "ép nhảy" từ dashboard Lester đi chung trong /claim (đỡ 1 request/lần hop)
+  const forced = lesterJoinQueue.shift();
+  if (forced) {
+    console.log(`[CLAIM] ép nhảy tới: ${forced}`);
+    return res.json({ jobId: forced, index: 0, total: serverList.length, direct: true });
+  }
   const result = getNextValidIndex();
   if (!result) return res.status(503).json({ error: "Danh sách server trống!" });
   console.log(`[CLAIM] [${result.index + 1}/${serverList.length}]: ${result.jobId}`);
@@ -1505,7 +1511,8 @@ app.post("/lester/report", apiAuth, (req, res) => {
   };
   console.log(`[LESTER REPORT] jobId=${jobId} age=${lesterFmtMinutes(ageMinutes)} gang=${gang || "-"} bosses=${bossList.map((b) => b.name).join(", ") || "-"}`);
   lesterBroadcast({ type: "report", server: lesterServers[jobId] });
-  res.json({ success: true });
+  // Trả luôn target player để client khỏi gọi thêm /lester/targets
+  res.json({ success: true, targets: lesterTargetPlayers });
 });
 
 // ─── Báo cáo khớp target (player, gang, hoặc boss) -> dashboard rung chuông ──
